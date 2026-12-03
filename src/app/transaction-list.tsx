@@ -11,6 +11,7 @@ export function TransactionList({
   today,
   returnTo = "/",
   empty,
+  className = "mt-6 space-y-6",
 }: {
   transactions: Transaction[];
   categories: Category[];
@@ -18,6 +19,8 @@ export function TransactionList({
   /** A dónde volver después de editar un movimiento. */
   returnTo?: string;
   empty?: React.ReactNode;
+  /** El espacio de la lista: dentro de un panel va sin margen arriba. */
+  className?: string;
 }) {
   if (transactions.length === 0) {
     return (
@@ -43,7 +46,7 @@ export function TransactionList({
 
   return (
     <TransactionActions>
-      <div className="mt-6 space-y-6">
+      <div className={className}>
         {[...days].map(([day, items]) => {
           const spent = items
             .filter((t) => t.type === "expense")

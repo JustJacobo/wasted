@@ -28,7 +28,7 @@ import { ScreenHeader } from "@/components/screen-header";
 import { AppearanceSync } from "./appearance-sync";
 import { AddLauncher } from "./add/add-launcher";
 import { ClassifyRow } from "./classify-row";
-import { PanelSkeleton } from "./dashboard/panel";
+import { Panel, PanelSkeleton } from "./dashboard/panel";
 import { PlanPanel } from "./dashboard/plan-panel";
 import { ReportPanel } from "./dashboard/report-panel";
 import { MailCheck } from "./mail-check";
@@ -40,6 +40,9 @@ import { UpcomingCharges } from "./upcoming-charges";
 
 /** Movimientos del inicio en el computador: el resto, en Movimientos (el celular muestra 60). */
 const DESK_ROWS = 20;
+
+/** La fecha bajo el saludo, en el computador: "jueves, 3 de diciembre". */
+const longDay = new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : undefined);
 
@@ -137,20 +140,26 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               </Link>
             }
           />
+          {desk && (
+            <p className="-mt-1 hidden text-sm text-muted first-letter:uppercase lg:block">
+              {longDay.format(new Date(`${today}T12:00:00Z`))}
+            </p>
+          )}
         </div>
-        <div className="lg:col-start-1">
-          <SummaryCard summary={summary} upcoming={upcoming} today={today} />
+        <div className="lg:col-start-1 lg:pt-5">
+          <SummaryCard summary={summary} upcoming={upcoming} today={today} card={desk} />
         </div>
         {/* A la derecha en lg (Reportes arriba del Plan); en xl, `contents` reparte cada uno en su columna. */}
-        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:space-y-6 lg:self-start lg:pt-6 xl:contents xl:space-y-0">
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:space-y-6 lg:self-start lg:pt-5 xl:contents xl:space-y-0">
           {report && (
-            <div className="hidden lg:block xl:col-start-2 xl:row-span-2 xl:row-start-2 xl:self-start xl:pt-6">
+            <div className="hidden lg:block xl:col-start-2 xl:row-span-2 xl:row-start-2 xl:self-start xl:pt-5">
               <Suspense fallback={<PanelSkeleton rows={7} />}>
                 <ReportPanel report={report} today={today} />
               </Suspense>
             </div>
           )}
-          <div className="xl:col-start-3 xl:row-span-2 xl:row-start-2 xl:self-start xl:pt-3">
+          {/* En el tablero, las filas y el panel van separados por igual y alineados arriba con las demás tarjetas. */}
+          <div className={desk ? "lg:space-y-3 lg:*:mt-0 xl:col-start-3 xl:row-span-2 xl:row-start-2 xl:self-start xl:pt-5" : undefined}>
             {pendingCount > 0 && (
               <Link
                 href="/bandeja"
@@ -172,7 +181,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <UpcomingCharges upcoming={upcoming} categories={categories} today={today} />
             </div>
             {plan && (
-              <div className="hidden lg:mt-3 lg:block">
+              <div className="hidden lg:block">
                 <Suspense fallback={<PanelSkeleton rows={5} />}>
                   <PlanPanel plan={plan} categories={categories} today={today} />
                 </Suspense>
@@ -180,12 +189,24 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             )}
           </div>
         </div>
-        <div className="lg:col-start-1">
-          <TransactionList transactions={desk ? transactions.slice(0, DESK_ROWS) : transactions} categories={categories} today={today} />
+        {/* En el tablero, los movimientos van en un panel como los demás (marco solo desde lg). */}
+        <div className={desk ? "lg:col-start-1 lg:mt-6" : undefined}>
+          {desk ? (
+            <Panel id="panel-movimientos" title="Últimos movimientos" href="/movimientos" linkLabel="Ver todos" fromLg>
+              <TransactionList
+                transactions={transactions.slice(0, DESK_ROWS)}
+                categories={categories}
+                today={today}
+                className="mt-6 space-y-6 lg:mt-0 lg:space-y-5"
+              />
+            </Panel>
+          ) : (
+            <TransactionList transactions={transactions} categories={categories} today={today} />
+          )}
           {transactions.length > 0 && (
             <Link
               href="/movimientos"
-              className="mt-4 block rounded-xl py-3 text-center text-sm font-medium text-muted transition-colors duration-150 ease-ui hover:text-foreground active:scale-[0.98]"
+              className={`mt-4 block rounded-xl py-3 text-center text-sm font-medium text-muted transition-colors duration-150 ease-ui hover:text-foreground active:scale-[0.98] ${desk ? "lg:hidden" : ""}`}
             >
               Ver historial completo →
             </Link>

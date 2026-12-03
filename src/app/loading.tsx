@@ -1,5 +1,5 @@
 import { Bone, BoneRows } from "@/components/skeleton";
-import { PanelSkeleton } from "./dashboard/panel";
+import { frameLg, PanelSkeleton } from "./dashboard/panel";
 
 // Inicio mientras carga: el mismo marco que la página (título grande y la barra de abajo aparte).
 // En el computador, las columnas del tablero.
@@ -16,21 +16,21 @@ export default function Loading() {
         <Bone className="h-8 w-40 rounded-md" />
         <Bone className="size-6 rounded-full lg:hidden" />
       </div>
-      <div>
-        <section className="mt-6 space-y-2">
+      <div className="lg:space-y-6 lg:pt-5">
+        <section className={`mt-6 space-y-2 lg:mt-0 lg:p-5 ${frameLg}`}>
           <Bone className="h-4 w-24 rounded-md" />
           <Bone className="h-12 w-56" />
           <Bone className="h-4 w-48 rounded-md" />
         </section>
-        <div className="mt-6 space-y-2">
+        <div className={`mt-6 space-y-2 lg:mt-0 lg:p-5 ${frameLg}`}>
           <Bone className="mx-1 h-3 w-12 rounded-md" />
           <BoneRows />
         </div>
       </div>
-      <div className="hidden pt-6 lg:block">
+      <div className="hidden pt-5 lg:block">
         <PanelSkeleton rows={7} />
       </div>
-      <div className="hidden pt-6 xl:block">
+      <div className="hidden pt-5 xl:block">
         <PanelSkeleton rows={5} />
       </div>
     </main>
