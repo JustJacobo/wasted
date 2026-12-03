@@ -17,7 +17,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reportes
 
   return (
     <>
-      <main className="mx-auto max-w-lg px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-32 lg:pt-4 lg:pb-16">
+      <main className="mx-auto max-w-lg px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-32 lg:max-w-5xl lg:px-8 lg:pt-4 lg:pb-16">
         <ScreenHeader title="Reportes" />
         <ReportView kind={kind} report={report} today={today} />
       </main>
