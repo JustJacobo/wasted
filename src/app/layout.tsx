@@ -9,6 +9,7 @@ import {
   parseAccent,
   parseMode,
 } from "@/lib/theme";
+import { SideNav } from "@/components/side-nav";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -64,7 +65,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
       </head>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh lg:has-[[data-side-nav]]:pl-60">
+        <SideNav />
+        {children}
+      </body>
     </html>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CategoryIcon } from "@/components/category-icon";
 import { addDays, formatShortDay, todayIn } from "@/lib/dates";
 import { formatCOP } from "@/lib/money";
@@ -47,6 +47,23 @@ export function CategoryStep({
   const [showNote, setShowNote] = useState(note !== "");
   const datePicker = useRef<HTMLInputElement>(null);
   const selected = categories.find((c) => c.id === selectedId);
+
+  // En computador: 1–9 eligen la categoría (en el orden de la cuadrícula) y
+  // Backspace vuelve al monto, salvo mientras se escribe la nota.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      const pick = /^[1-9]$/.test(event.key) ? categories[Number(event.key) - 1] : undefined;
+      if (pick) onSelect(pick.id);
+      else if (event.key === "Backspace") onBack();
+      else return;
+      event.preventDefault();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [categories, onSelect, onBack]);
 
   function openPicker() {
     const input = datePicker.current;
@@ -148,8 +165,8 @@ export function CategoryStep({
 
       <fieldset>
         <legend className="mb-2 px-1 text-sm text-muted">Categoría</legend>
-        <div className="grid grid-cols-3 gap-2">
-          {categories.map((c) => {
+        <div className="grid grid-cols-3 gap-2 lg:grid-cols-4">
+          {categories.map((c, index) => {
             const active = c.id === selectedId;
             return (
               <button
@@ -157,12 +174,18 @@ export function CategoryStep({
                 type="button"
                 onClick={() => onSelect(c.id)}
                 aria-pressed={active}
-                className={`flex h-20 flex-col items-center justify-center gap-1 rounded-xl px-1 transition-[background-color,color,transform,box-shadow] duration-150 ease-ui active:scale-[0.97] ${
+                aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
+                className={`relative flex h-20 flex-col items-center justify-center gap-1 rounded-xl px-1 transition-[background-color,color,transform,box-shadow] duration-150 ease-ui active:scale-[0.97] ${
                   active
                     ? "bg-foreground text-background ring-2 ring-foreground"
                     : "bg-background ring-1 ring-border"
                 }`}
               >
+                {index < 9 && (
+                  <kbd aria-hidden className="absolute top-1.5 left-2 hidden font-mono text-[11px] opacity-60 desk:block">
+                    {index + 1}
+                  </kbd>
+                )}
                 <CategoryIcon category={c} className="size-6 text-2xl" />
                 <span className="w-full truncate text-center text-xs">{c.name}</span>
               </button>

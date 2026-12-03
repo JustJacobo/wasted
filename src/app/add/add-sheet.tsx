@@ -7,6 +7,7 @@ import type { CategoryRule } from "@/lib/quick-add/categorize";
 import { chargeName, matchingCharges, payableCharges, payDate } from "@/lib/recurring-suggest";
 import type { Category, Transaction, TxType, WeekBudget } from "@/lib/types";
 import type { UpcomingCharge } from "@/lib/week-plan";
+import { SHEET_HANDLE, sheetPanel } from "@/components/sheet";
 import { addTransaction, payRecurring, type Similar } from "../actions";
 import { AmountStep } from "./amount-step";
 import { CategoryStep } from "./category-step";
@@ -161,13 +162,9 @@ export function AddSheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`absolute inset-x-0 bottom-0 mx-auto max-h-[92dvh] max-w-lg overflow-x-hidden overflow-y-auto rounded-t-3xl bg-surface px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl transition-[transform,opacity] ease-drawer motion-reduce:translate-y-0 ${
-          open
-            ? "translate-y-0 duration-[280ms]"
-            : "translate-y-full duration-200 motion-reduce:opacity-0"
-        }`}
+        className={sheetPanel(open, "max-h-[92dvh] overflow-x-hidden overflow-y-auto lg:max-h-[80vh]")}
       >
-        <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-border" aria-hidden />
+        <div className={SHEET_HANDLE} aria-hidden />
         <div className="mb-3 flex items-center gap-2">
           <h2 className="flex-1 text-lg font-semibold">{title}</h2>
           <button

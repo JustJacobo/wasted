@@ -95,41 +95,51 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       {needsSync && (
         <AppearanceSync accent={parseAccent(saved?.accent)} mode={parseMode(saved?.color_mode)} />
       )}
-      <main className="mx-auto max-w-lg px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-44">
-        <ScreenHeader
-          title={`Hola, ${name.split(" ")[0]}`}
-          action={
-            <Link href="/ajustes" aria-label="Ajustes" className="-mr-2 grid size-11 place-items-center rounded-xl text-muted active:scale-[0.97]">
-              <GearSix aria-hidden className="size-6" />
+      {/* En pantallas anchas, dos columnas: el saldo y los movimientos a la izquierda;
+          la bandeja, préstamos y metas y lo que viene a la derecha. */}
+      <main className="mx-auto max-w-lg px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-44 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-12 lg:px-8 lg:pt-4 lg:pb-16 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="lg:col-span-2">
+          <ScreenHeader
+            title={`Hola, ${name.split(" ")[0]}`}
+            action={
+              <Link href="/ajustes" aria-label="Ajustes" className="-mr-2 grid size-11 place-items-center rounded-xl text-muted active:scale-[0.97] lg:hidden">
+                <GearSix aria-hidden className="size-6" />
+              </Link>
+            }
+          />
+        </div>
+        <div className="lg:col-start-1">
+          <SummaryCard summary={summary} upcoming={upcoming} today={today} />
+        </div>
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:pt-3">
+          {pendingCount > 0 && (
+            <Link
+              href="/bandeja"
+              className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3 text-sm ring-1 ring-border active:scale-[0.99]"
+            >
+              <span>
+                <Tray aria-hidden className="mr-2 inline size-4 align-[-2px] text-muted" />
+                {pendingCount === 1 ? "1 movimiento por revisar" : `${pendingCount} movimientos por revisar`}
+              </span>
+              <span aria-hidden className="text-muted">
+                ›
+              </span>
             </Link>
-          }
-        />
-        <SummaryCard summary={summary} upcoming={upcoming} today={today} />
-        {pendingCount > 0 && (
-          <Link
-            href="/bandeja"
-            className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3 text-sm ring-1 ring-border active:scale-[0.99]"
-          >
-            <span>
-              <Tray aria-hidden className="mr-2 inline size-4 align-[-2px] text-muted" />
-              {pendingCount === 1 ? "1 movimiento por revisar" : `${pendingCount} movimientos por revisar`}
-            </span>
-            <span aria-hidden className="text-muted">
-              ›
-            </span>
-          </Link>
-        )}
-        <MoneyRows {...money} />
-        <UpcomingCharges upcoming={upcoming} categories={categories} today={today} />
-        <TransactionList transactions={transactions} categories={categories} today={today} />
-        {transactions.length > 0 && (
-          <Link
-            href="/movimientos"
-            className="mt-4 block rounded-xl py-3 text-center text-sm font-medium text-muted active:scale-[0.98]"
-          >
-            Ver historial completo →
-          </Link>
-        )}
+          )}
+          <MoneyRows {...money} />
+          <UpcomingCharges upcoming={upcoming} categories={categories} today={today} />
+        </div>
+        <div className="lg:col-start-1">
+          <TransactionList transactions={transactions} categories={categories} today={today} />
+          {transactions.length > 0 && (
+            <Link
+              href="/movimientos"
+              className="mt-4 block rounded-xl py-3 text-center text-sm font-medium text-muted active:scale-[0.98]"
+            >
+              Ver historial completo →
+            </Link>
+          )}
+        </div>
       </main>
       <AddLauncher
         categories={active(categories)}

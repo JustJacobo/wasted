@@ -16,6 +16,8 @@ const TABS = [
  * La barra de abajo, igual que en la app: cuatro pestañas y el ＋ al centro.
  * En el inicio el ＋ abre la ventana de registro (`onAdd`); en las demás
  * pestañas lleva al inicio con la ventana abierta. `toast` va encima.
+ * En pantallas anchas las pestañas están en la barra lateral (`SideNav`) y
+ * aquí solo queda el toast, abajo al centro.
  */
 export function TabBar({ onAdd, toast }: { onAdd?: () => void; toast?: ReactNode }) {
   const pathname = usePathname();
@@ -39,10 +41,10 @@ export function TabBar({ onAdd, toast }: { onAdd?: () => void; toast?: ReactNode
   const plus = "grid h-11 w-14 place-items-center rounded-2xl bg-foreground text-background transition-transform duration-150 ease-ui active:scale-[0.92]";
 
   return (
-    <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/85 backdrop-blur-xl">
-      <div className="mx-auto max-w-lg px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        {toast && <div className="mx-2 mb-3">{toast}</div>}
-        <div className="grid grid-cols-5 items-center">
+    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/85 backdrop-blur-xl lg:pointer-events-none lg:left-60 lg:border-0 lg:bg-transparent lg:backdrop-blur-none">
+      <div className="mx-auto max-w-lg px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:max-w-md lg:pb-6">
+        {toast && <div className="mx-2 mb-3 lg:pointer-events-auto">{toast}</div>}
+        <nav aria-label="Principal" className="grid grid-cols-5 items-center lg:hidden">
           {tab(TABS[0])}
           {tab(TABS[1])}
           <span className="flex justify-center">
@@ -58,8 +60,8 @@ export function TabBar({ onAdd, toast }: { onAdd?: () => void; toast?: ReactNode
           </span>
           {tab(TABS[2])}
           {tab(TABS[3])}
-        </div>
+        </nav>
       </div>
-    </nav>
+    </div>
   );
 }

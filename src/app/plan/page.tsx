@@ -58,7 +58,7 @@ export default async function PlanPage() {
 
   return (
     <>
-      <main className="mx-auto max-w-lg space-y-7 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-32">
+      <main className="mx-auto max-w-lg space-y-7 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-32 lg:pt-4 lg:pb-16">
         <ScreenHeader title="Plan" />
 
         <section className="space-y-3">

@@ -2,6 +2,9 @@
 
 /* `dark:` sigue a data-theme (Ajustes → Modo), no solo a la preferencia del sistema. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Computador: pantalla ancha y mouse. Ahí el monto se escribe con el teclado físico
+   (en una tableta horizontal sigue el teclado en pantalla). */
+@custom-variant desk (@media (min-width: 64rem) and (pointer: fine));
 
 /*
  * Papel y tinta. El único color lo pone el tema de acento (Ajustes → Tema),

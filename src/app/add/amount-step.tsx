@@ -25,12 +25,13 @@ export function AmountStep({
   /** "Vence pronto": las fichas de los recurrentes, o nada. */
   due?: React.ReactNode;
 }) {
-  // Teclado físico en computador: dígitos, Backspace y Enter.
+  // Teclado físico en computador: dígitos, K (agrega 000, como "25k"), Backspace y Enter.
   useEffect(() => {
     if (!active) return;
     function onKey(event: KeyboardEvent) {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (/^[0-9]$/.test(event.key)) onDigits(pressKey(digits, event.key as KeypadKey));
+      else if ((event.key === "k" || event.key === "K") && digits) onDigits(pressKey(digits, "000"));
       else if (event.key === "Backspace") onDigits(pressKey(digits, "back"));
       else if (event.key === "Enter" && digits) onNext();
       else return;
@@ -75,7 +76,13 @@ export function AmountStep({
         {formatCOP(amount)}
       </output>
 
-      <div className="grid grid-cols-3 gap-2">
+      {/* En computador el monto se escribe con el teclado: el de la pantalla sobra. */}
+      <p className="-mt-3 hidden text-center text-sm text-muted desk:block">
+        Escribe el monto · <kbd className="font-mono text-xs">K</kbd> agrega 000 ·{" "}
+        <kbd className="font-mono text-xs">Enter</kbd> sigue
+      </p>
+
+      <div className="grid grid-cols-3 gap-2 desk:hidden">
         {KEYS.map((key) => (
           <button
             key={key}

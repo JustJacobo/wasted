@@ -41,7 +41,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/movimien
 
   return (
     <>
-    <main className="mx-auto max-w-lg space-y-4 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-32">
+    <main className="mx-auto max-w-lg space-y-4 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-32 lg:pt-4 lg:pb-16">
       <ScreenHeader title="Movimientos" />
 
       <div className="flex items-center justify-between">

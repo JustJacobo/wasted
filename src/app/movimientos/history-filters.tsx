@@ -38,6 +38,14 @@ export function HistoryFilters({
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  // La tecla / desde otra página llega con #buscar: el cursor queda en el buscador.
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (window.location.hash !== "#buscar") return;
+    search.current?.focus();
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  }, []);
+
   function onSearch(value: string) {
     setText(value);
     clearTimeout(timer.current);
@@ -54,6 +62,7 @@ export function HistoryFilters({
           Buscar en las descripciones
         </label>
         <input
+          ref={search}
           id="history-search"
           type="search"
           inputMode="search"
@@ -65,6 +74,14 @@ export function HistoryFilters({
           maxLength={100}
           className="h-12 w-full rounded-xl border border-border bg-surface px-4 outline-none placeholder:text-muted focus:border-foreground"
         />
+        {!pending && !text && (
+          <kbd
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md px-1.5 font-mono text-xs text-muted ring-1 ring-border desk:block"
+          >
+            /
+          </kbd>
+        )}
         {pending && (
           <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-xs text-muted">
             Buscando…

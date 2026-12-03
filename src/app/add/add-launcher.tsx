@@ -9,6 +9,7 @@ import { findCharge } from "@/lib/recurring-suggest";
 import type { UpcomingCharge } from "@/lib/week-plan";
 import { TabBar } from "@/components/tab-bar";
 import { deleteTransaction, setCategory, undoRecurringPayment, type Similar } from "../actions";
+import { onAddRequest } from "./add-event";
 import { AddSheet } from "./add-sheet";
 import { pulseMecha } from "./mecha-pulse";
 import { onPayment } from "./pay-event";
@@ -118,6 +119,14 @@ export function AddLauncher({
     show(null);
     setOpen(true);
   }
+
+  // "Registrar" de la barra lateral y la tecla N (si ya está abierta, no la reinicia).
+  useEffect(
+    () =>
+      onAddRequest((next) => {
+        if (!open) openWith(next);
+      }),
+  );
 
   // "Próximos movimientos": abre la ventana con ese recurrente listo para marcarlo pagado.
   useEffect(
