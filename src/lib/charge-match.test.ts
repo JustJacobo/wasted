@@ -100,3 +100,54 @@ describe("el viaje y la transferencia al conductor", () => {
   });
 });
 
+
+describe("montos redondeados", () => {
+  const receipt: ChargeLike = {
+    type: "expense",
+    amount: 4500,
+    occurred_on: "2026-11-24",
+    occurred_at: "2026-11-24T22:10:00Z",
+    source: "email_other",
+    provider: "didi",
+    text: "DiDi Moto · DiDi",
+    category_id: "transporte",
+  };
+
+  it("un viaje registrado a mano redondeado se pregunta aunque pase del 10%", () => {
+    const hand: ChargeLike = { ...receipt, amount: 5000, source: "manual", provider: null, text: "didi", occurred_at: null };
+    expect(sameCharge(receipt, hand)).toBe("maybe");
+    expect(sameCharge(receipt, { ...hand, amount: 4000 })).toBe("maybe");
+    expect(sameCharge(receipt, { ...hand, amount: 6000 })).toBeNull();
+    expect(sameCharge(receipt, { ...hand, text: "almuerzo", category_id: "comida" })).toBeNull();
+  });
+
+  it("un redondeo que cambia mucho el monto no se toma por el mismo cobro", () => {
+    const small: ChargeLike = { ...receipt, amount: 1100 };
+    const hand: ChargeLike = { ...small, amount: 2000, source: "manual", provider: null, text: "didi", occurred_at: null };
+    expect(sameCharge(small, hand)).toBeNull();
+    expect(sameCharge(small, { ...hand, amount: 1000 })).toBe("maybe");
+  });
+
+  it("un importado que se redondeó se reconoce por su monto original", () => {
+    const rounded: ChargeLike = { ...receipt, amount: 5000, rounded_from: 4500 };
+    const push: ChargeLike = { ...receipt, source: "notification", text: "DiDi · Viaje terminado", occurred_at: null };
+    expect(sameCharge(push, rounded)).toBe("same");
+    expect(sameCharge({ ...push, amount: 5000 }, rounded)).toBe("same");
+    expect(sameCharge({ ...push, amount: 4600 }, rounded)).toBeNull();
+  });
+
+  it("la transferencia al conductor se une con el recibo ya redondeado", () => {
+    const rounded: ChargeLike = { ...receipt, amount: 5000, rounded_from: 4500 };
+    const transfer: ChargeLike = {
+      ...receipt,
+      source: "notification",
+      provider: "nequi",
+      text: "Juan Perez · Juan Perez",
+      category_id: null,
+      transfer: true,
+      occurred_at: "2026-11-24T22:20:00Z",
+    };
+    expect(rideAndTransfer(transfer, rounded)).toBe(true);
+    expect(pickMatch(transfer, [{ ...rounded, id: "a" }])).toMatchObject({ item: { id: "a" }, strength: "same" });
+  });
+});

@@ -4,7 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CategoryIcon } from "@/components/category-icon";
 import { timeInputValue } from "@/lib/dates";
-import { groupThousands } from "@/lib/money";
+import { formatCOP, groupThousands } from "@/lib/money";
 import type { Category, Transaction, TxType } from "@/lib/types";
 import { deleteTransaction, updateTransaction, type EditState } from "../../actions";
 
@@ -83,6 +83,11 @@ export function EditForm({
             className="tabular min-w-0 flex-1 bg-transparent px-2 text-2xl font-semibold outline-none"
           />
         </div>
+        {transaction.rounded_from && (
+          <span className="mt-1 block px-1 text-sm text-muted">
+            Redondeado desde {formatCOP(Number(transaction.rounded_from))}
+          </span>
+        )}
       </label>
 
       <label className="block">

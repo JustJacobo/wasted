@@ -25,6 +25,7 @@ import { ScreenHeader } from "@/components/screen-header";
 import { AppearanceSync } from "./appearance-sync";
 import { AddLauncher } from "./add/add-launcher";
 import { ClassifyRow } from "./classify-row";
+import { MailCheck } from "./mail-check";
 import { MoneyRows } from "./money-rows";
 import { dashboardHref } from "./reportes/period-nav";
 import { SummaryCard } from "./summary-card";
@@ -70,7 +71,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     redirect(dashboardHref(params.periodo === "mes" ? "mes" : "semana", z.iso.date().safeParse(params.fecha).data ?? today));
   }
 
-  const [{ name, userId, email, supabase }, summary, categories, rules, transactions, pendingCount, upcoming, money, toClassify] =
+  const [{ name, userId, supabase }, summary, categories, rules, transactions, pendingCount, upcoming, money, toClassify] =
     await Promise.all([
       requireUser(),
       getSummary(today),
@@ -83,8 +84,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       getToClassifyCount(today),
     ]);
 
-  // Después de responder, sin frenar la carga: recurrentes vencidos y correo.
-  after(() => onAppOpen(userId, email, today));
+  // Después de responder, sin frenar la carga: recurrentes vencidos. El correo lo pide `MailCheck`.
+  after(() => onAppOpen(userId, today));
 
   // Dispositivo nuevo: sin cookies de apariencia, se trae lo guardado en la cuenta.
   const jar = await cookies();
@@ -95,6 +96,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   return (
     <>
+      <MailCheck />
       {needsSync && (
         <AppearanceSync accent={parseAccent(saved?.accent)} mode={parseMode(saved?.color_mode)} />
       )}

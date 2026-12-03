@@ -37,6 +37,26 @@ export function formatCOPShort(amount: number): string {
   return `${sign}$${abs}`;
 }
 
+export type RoundDirection = "up" | "down";
+
+/** Paso del redondeo: un viaje de $4.500 se cuenta como $5.000. */
+export const ROUND_STEP = 1000;
+
+/** 4500 → 5000 (arriba) o 4000 (abajo). */
+export function roundAmount(amount: number, direction: RoundDirection, step = ROUND_STEP): number {
+  return (direction === "up" ? Math.ceil(amount / step) : Math.floor(amount / step)) * step;
+}
+
+/**
+ * Los redondeos que tienen sentido para un monto: ninguno si ya termina en mil,
+ * y "abajo" solo si no queda en 0.
+ */
+export function roundOptions(amount: number, step = ROUND_STEP): { up?: number; down?: number } {
+  if (amount % step === 0) return {};
+  const down = roundAmount(amount, "down", step);
+  return { up: roundAmount(amount, "up", step), ...(down > 0 ? { down } : {}) };
+}
+
 /** "25000" → "25.000", para mostrar un monto mientras se escribe. */
 export function groupThousands(digits: string): string {
   return digits ? Number(digits).toLocaleString("es-CO") : "";

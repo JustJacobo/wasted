@@ -9,9 +9,11 @@ import { chatFor } from "@/lib/telegram/bot";
 export const maxDuration = 60;
 
 /**
- * Revisión diaria del correo (Vercel Cron, 7:30 a. m. de Colombia), por si
- * nadie abrió la app. Si entró algo y Telegram está conectado, avisa por ahí.
- * Requiere `Authorization: Bearer CRON_SECRET`.
+ * Revisión del correo aunque nadie abra la app: cada 15 min desde Supabase
+ * (`pg_cron`, migración mail_cron) y una vez al día desde Vercel Cron (7:30 a. m.
+ * de Colombia) como respaldo. Si algo quedó por revisar y Telegram está
+ * conectado, avisa por ahí; lo que se registró solo no avisa (sería un mensaje
+ * por cada viaje). Requiere `Authorization: Bearer CRON_SECRET`.
  */
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -31,12 +33,9 @@ export async function GET(request: NextRequest) {
 
   try {
     const result = await syncMail(user.id, mailbox);
-    if (result.status === "done" && result.counts.recorded + result.counts.pending > 0 && telegramConfigured()) {
+    if (result.status === "done" && result.counts.pending > 0 && telegramConfigured()) {
       const chatId = await chatFor(admin, user.id);
-      if (chatId) {
-        const review = result.counts.pending ? `\nRevísalos en ${appUrl()}/bandeja` : "";
-        await sendMessage(chatId, `📧 ${syncSummary(result)}${review}`);
-      }
+      if (chatId) await sendMessage(chatId, `📧 ${syncSummary(result)}\nRevísalos en ${appUrl()}/bandeja`);
     }
     return NextResponse.json(result);
   } catch (error) {

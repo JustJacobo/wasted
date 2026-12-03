@@ -13,7 +13,7 @@ import { balance } from "@/lib/budget";
 import { getSummary } from "@/lib/data";
 import { weekBudget } from "@/lib/report-data";
 import { addDays, atTime, occurredAt, todayIn } from "@/lib/dates";
-import { formatCOP } from "@/lib/money";
+import { formatCOP, roundAmount, roundOptions, ROUND_STEP, type RoundDirection } from "@/lib/money";
 import { notifyBudgetCrossing } from "@/lib/telegram/notify";
 import { nextAfter, RECURRING_COLUMNS, type Recurring } from "@/lib/recurring";
 import { learnFromCharge } from "@/lib/recurring-link";
@@ -40,18 +40,25 @@ export type QuickAddState =
  * confirmación; el usuario decide si deshace.
  */
 async function similarImported(supabase: SupabaseClient, tx: Transaction): Promise<Similar | null> {
-  const { data } = await supabase
+  const amount = Number(tx.amount);
+  const { data: found } = await supabase
     .from("transactions")
     .select("description, merchant, amount, source")
     .in("source", [...IMPORTED_SOURCES, "recurring"])
     .in("status", ["confirmed", "pending"])
     .eq("type", tx.type)
-    .eq("amount", tx.amount)
+    // El mismo monto o el del recibo redondeado al mil ($4.500 registrado como $5.000).
+    .gt("amount", amount - ROUND_STEP)
+    .lt("amount", amount + ROUND_STEP)
     .neq("id", tx.id)
     .gte("occurred_on", addDays(tx.occurred_on, -1))
     .lte("occurred_on", addDays(tx.occurred_on, 1))
-    .limit(1)
-    .maybeSingle();
+    .limit(10);
+  const matches = (found ?? []).filter((t) => {
+    const other = Number(t.amount);
+    return other === amount || roundAmount(other, "up") === amount || roundAmount(other, "down") === amount;
+  });
+  const data = matches.find((t) => Number(t.amount) === amount) ?? matches[0];
   if (!data) return null;
   return {
     label: `${data.merchant || data.description || "movimiento"} ${formatCOP(Number(data.amount))}`,
@@ -354,6 +361,70 @@ export async function setCategory(id: string, categoryId: string): Promise<void>
   revalidatePath("/movimientos");
 }
 
+const RoundInput = z.object({ id: z.uuid(), direction: z.enum(["up", "down"]) });
+
+/** Cambiar un monto mueve el saldo, el Plan y los reportes. */
+function revalidateAmount() {
+  for (const path of ["/", "/movimientos", "/plan", "/recurrentes", "/reportes"]) revalidatePath(path);
+}
+
+/**
+ * Redondea al mil el monto de un movimiento sin abrirlo (un viaje de $4.500
+ * contado como $5.000). Guarda el original la primera vez, para volver a él.
+ */
+export async function roundTransaction(
+  id: string,
+  direction: RoundDirection,
+): Promise<{ amount?: number; error?: string }> {
+  const { supabase } = await requireUser();
+  const parsed = RoundInput.safeParse({ id, direction });
+  if (!parsed.success) return { error: "No pude redondearlo." };
+  const { data: tx } = await supabase
+    .from("transactions")
+    .select("amount, rounded_from")
+    .eq("id", parsed.data.id)
+    .maybeSingle();
+  if (!tx) return { error: "No encontré el movimiento." };
+  const amount = roundOptions(Number(tx.amount))[parsed.data.direction];
+  if (!amount) return { error: "Ese monto ya está redondeado." };
+
+  const { data: updated, error } = await supabase
+    .from("transactions")
+    .update({ amount, rounded_from: tx.rounded_from ?? tx.amount })
+    .eq("id", parsed.data.id)
+    // Si otra pantalla lo cambió entretanto, no se redondea sobre un monto viejo.
+    .eq("amount", tx.amount)
+    .select("id");
+  if (error || !updated?.length) return { error: "No pude redondearlo." };
+  revalidateAmount();
+  return { amount };
+}
+
+/** Vuelve un movimiento redondeado a su monto original. */
+export async function unroundTransaction(id: string): Promise<{ amount?: number; error?: string }> {
+  const { supabase } = await requireUser();
+  const parsed = z.uuid().safeParse(id);
+  if (!parsed.success) return { error: "No pude deshacerlo." };
+  const { data: tx } = await supabase
+    .from("transactions")
+    .select("amount, rounded_from")
+    .eq("id", parsed.data)
+    .maybeSingle();
+  if (!tx?.rounded_from) return { error: "Ese movimiento no está redondeado." };
+
+  const amount = Number(tx.rounded_from);
+  const { data: updated, error } = await supabase
+    .from("transactions")
+    .update({ amount, rounded_from: null })
+    .eq("id", parsed.data)
+    // Si otra pantalla cambió el monto entretanto, no se pisa con el original.
+    .eq("amount", tx.amount)
+    .select("id");
+  if (error || !updated?.length) return { error: "No pude deshacerlo." };
+  revalidateAmount();
+  return { amount };
+}
+
 const TransactionForm = z.object({
   id: z.uuid(),
   type: z.enum(["expense", "income"]),
@@ -385,11 +456,16 @@ export async function updateTransaction(
   };
   const { data: before } = await supabase
     .from("transactions")
-    .select("category_id")
+    .select("category_id, amount, rounded_from")
     .eq("id", id)
     .single();
 
-  const { error } = await supabase.from("transactions").update(fields).eq("id", id);
+  // Un monto nuevo (el original u otro) ya no es el redondeado: se olvida el original.
+  const unrounded = before?.rounded_from != null && Number(before.amount) !== fields.amount;
+  const { error } = await supabase
+    .from("transactions")
+    .update({ ...fields, ...(unrounded ? { rounded_from: null } : {}) })
+    .eq("id", id);
   if (error) return { error: "No pude guardar los cambios." };
 
   if (before && before.category_id !== fields.category_id) {

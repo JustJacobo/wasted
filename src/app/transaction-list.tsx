@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { CategoryIcon } from "@/components/category-icon";
 import { categoryColorVar } from "@/lib/category-colors";
 import { formatDay, formatTime } from "@/lib/dates";
 import { formatCOP } from "@/lib/money";
 import type { Category, Transaction } from "@/lib/types";
+import { PressableRow, TransactionActions } from "./transaction-actions";
 
 export function TransactionList({
   transactions,
@@ -42,60 +42,68 @@ export function TransactionList({
   }
 
   return (
-    <div className="mt-6 space-y-6">
-      {[...days].map(([day, items]) => {
-        const spent = items
-          .filter((t) => t.type === "expense")
-          .reduce((sum, t) => sum + Number(t.amount), 0);
-        return (
-          <section key={day}>
-            <h2 className="tabular mb-1 flex justify-between px-1 text-xs font-medium text-muted uppercase">
-              <span>{formatDay(day, today)}</span>
-              {spent > 0 && <span>-{formatCOP(spent)}</span>}
-            </h2>
-            <ul className="divide-y divide-border border-y border-border">
-              {items.map((tx) => {
-                const category = tx.category_id ? byId.get(tx.category_id) : undefined;
-                const details = [
-                  tx.occurred_at && formatTime(tx.occurred_at),
-                  tx.description && (category?.name ?? "Sin categoría"),
-                  tx.source.startsWith("email_") && "del correo",
-                  tx.source === "notification" && "notificación",
-                  tx.recurring_id && "recurrente",
-                ].filter(Boolean);
-                return (
-                  <li key={tx.id} data-tx-id={tx.id}>
-                    <Link
-                      href={editHref(tx.id)}
-                      className="-mx-1 flex items-center gap-3 px-1 py-3 active:bg-border/40"
-                    >
-                      <span className="flex shrink-0" style={{ color: categoryColorVar(category?.color) }}>
-                        <CategoryIcon category={category} className="size-5 text-xl" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate">
-                          {tx.description || category?.name || "Sin categoría"}
-                        </span>
-                        {details.length > 0 && (
-                          <span className="block truncate text-xs text-muted">{details.join(" · ")}</span>
-                        )}
-                      </span>
-                      <span
-                        className={`shrink-0 font-mono text-[15px] tracking-tight ${
-                          tx.type === "income" ? "text-accent-ink" : ""
-                        }`}
+    <TransactionActions>
+      <div className="mt-6 space-y-6">
+        {[...days].map(([day, items]) => {
+          const spent = items
+            .filter((t) => t.type === "expense")
+            .reduce((sum, t) => sum + Number(t.amount), 0);
+          return (
+            <section key={day}>
+              <h2 className="tabular mb-1 flex justify-between px-1 text-xs font-medium text-muted uppercase">
+                <span>{formatDay(day, today)}</span>
+                {spent > 0 && <span>-{formatCOP(spent)}</span>}
+              </h2>
+              <ul className="divide-y divide-border border-y border-border">
+                {items.map((tx) => {
+                  const category = tx.category_id ? byId.get(tx.category_id) : undefined;
+                  const details = [
+                    tx.occurred_at && formatTime(tx.occurred_at),
+                    tx.description && (category?.name ?? "Sin categoría"),
+                    tx.source.startsWith("email_") && "del correo",
+                    tx.source === "notification" && "notificación",
+                    tx.recurring_id && "recurrente",
+                  ].filter(Boolean);
+                  const title = tx.description || category?.name || "Sin categoría";
+                  return (
+                    <li key={tx.id} data-tx-id={tx.id}>
+                      <PressableRow
+                        tx={{
+                          id: tx.id,
+                          title,
+                          type: tx.type,
+                          amount: Number(tx.amount),
+                          roundedFrom: tx.rounded_from ? Number(tx.rounded_from) : null,
+                          href: editHref(tx.id),
+                        }}
+                        className="-mx-1 flex items-center gap-3 px-1 py-3 active:bg-border/40"
                       >
-                        {tx.type === "income" ? "+" : "-"}
-                        {formatCOP(Number(tx.amount))}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
+                        <span className="flex shrink-0" style={{ color: categoryColorVar(category?.color) }}>
+                          <CategoryIcon category={category} className="size-5 text-xl" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate">{title}</span>
+                          {details.length > 0 && (
+                            <span className="block truncate text-xs text-muted">{details.join(" · ")}</span>
+                          )}
+                        </span>
+                        <span
+                          className={`shrink-0 font-mono text-[15px] tracking-tight ${
+                            tx.type === "income" ? "text-accent-ink" : ""
+                          }`}
+                        >
+                          {tx.type === "income" ? "+" : "-"}
+                          {formatCOP(Number(tx.amount))}
+                        </span>
+                      </PressableRow>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    </TransactionActions>
   );
 }

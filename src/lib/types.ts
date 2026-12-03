@@ -33,6 +33,8 @@ export interface Transaction {
   status: "confirmed" | "pending" | "discarded";
   /** Recurrente del que salió o desde el que se creó; null si no tiene. */
   recurring_id: string | null;
+  /** Monto antes de redondearlo; null si no se redondeó. */
+  rounded_from: number | null;
   created_at: string;
 }
 
@@ -47,7 +49,7 @@ export const IMPORTED_SOURCES = [...MAIL_SOURCES, "notification"];
 
 /** Columnas de `transactions` que llenan un `Transaction`. */
 export const TX_COLUMNS =
-  "id, type, amount, description, merchant, category_id, account_id, occurred_on, occurred_at, source, status, recurring_id, created_at";
+  "id, type, amount, description, merchant, category_id, account_id, occurred_on, occurred_at, source, status, recurring_id, rounded_from, created_at";
 
 export interface Totals {
   income: number;

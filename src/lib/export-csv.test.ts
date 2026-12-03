@@ -28,6 +28,7 @@ const tx = (changes: Partial<Transaction>): Transaction => ({
   source: "manual",
   status: "confirmed",
   recurring_id: null,
+  rounded_from: null,
   created_at: "2026-10-26T12:00:00Z",
   ...changes,
 });

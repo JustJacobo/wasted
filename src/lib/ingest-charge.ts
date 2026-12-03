@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { channel, pickMatch, rideAndTransfer, type ChargeLike } from "@/lib/charge-match";
 import { addDays } from "@/lib/dates";
+import { ROUND_STEP } from "@/lib/money";
 import {
   fallbackCategory,
   matchCategory,
@@ -49,7 +50,7 @@ export interface IncomingCharge {
 export type ChargeOutcome = "recorded" | "pending" | "duplicate";
 
 const CANDIDATE_COLUMNS =
-  "id, type, amount, occurred_on, occurred_at, source, status, merchant, description, category_id, recurring_id, raw";
+  "id, type, amount, occurred_on, occurred_at, source, status, merchant, description, category_id, recurring_id, rounded_from, raw";
 
 /**
  * Lo claro y sin parecido a nada queda confirmado; lo de baja confianza o que
@@ -83,14 +84,15 @@ export async function ingestCharge(
   };
 
   // Lo confirmado y lo que espera en la bandeja, con un monto parecido y ±1 día.
+  // El margen de mil cubre lo redondeado ($4.500 registrado como $5.000).
   const { data: found } = await admin
     .from("transactions")
     .select(CANDIDATE_COLUMNS)
     .eq("user_id", ctx.userId)
     .eq("type", type)
     .in("status", ["confirmed", "pending"])
-    .gte("amount", Math.floor(amount * 0.9))
-    .lte("amount", Math.ceil(amount * 1.1))
+    .gte("amount", Math.floor(amount * 0.9) - ROUND_STEP)
+    .lte("amount", Math.ceil(amount * 1.1) + ROUND_STEP)
     .gte("occurred_on", addDays(charge.occurredOn, -1))
     .lte("occurred_on", addDays(charge.occurredOn, 1))
     .limit(20);

@@ -95,6 +95,13 @@ export async function syncMail(userId: string, email: string): Promise<SyncResul
   }
 }
 
+/** true si la revisión trajo algo que cambia lo que se ve (para volver a pedir el inicio). */
+export function hasNews(result: SyncResult): boolean {
+  if (result.status !== "done") return false;
+  const { recorded, pending, duplicate } = result.counts;
+  return recorded + pending + duplicate > 0;
+}
+
 /** "3 nuevos, 1 por revisar" para botones y Telegram. */
 export function syncSummary(result: SyncResult): string {
   if (result.status !== "done") {

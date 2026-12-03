@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { syncMail, syncSummary } from "@/lib/mail-import/sync";
+import { hasNews, shouldAutoSync, syncMail, syncSummary } from "@/lib/mail-import/sync";
 import { learnCategory } from "@/lib/record";
 import { learnFromCharge, retirePlaceholder, type Raw } from "@/lib/recurring-link";
 import { IMPORTED_SOURCES } from "@/lib/types";
@@ -139,15 +139,35 @@ export async function splitPending(ids: string[]): Promise<{ error?: string }> {
   return {};
 }
 
-export async function syncMailNow(): Promise<{ message: string }> {
+export type SyncNowState = { message: string; changed: boolean; error?: undefined } | { error: string; message?: undefined };
+
+/** "Revisar correo ahora" (bandeja y Ajustes › Conexiones). */
+export async function syncMailNow(): Promise<SyncNowState> {
   const { userId, email } = await requireUser();
   try {
     const result = await syncMail(userId, email);
     revalidate();
     revalidatePath("/ajustes");
-    return { message: syncSummary(result) };
+    return { message: syncSummary(result), changed: hasNews(result) };
   } catch (error) {
     console.error("correo: fallo al sincronizar", error);
-    return { message: "No pude revisar el correo. Intenta de nuevo en un momento." };
+    return { error: "No pude revisar el correo. Intenta de nuevo en un momento." };
+  }
+}
+
+/**
+ * Al abrir el inicio (`MailCheck`): revisa el correo si pasaron más de
+ * `AUTO_SYNC_MINUTES` y dice si llegó algo, para mostrarlo sin recargar a mano.
+ */
+export async function syncMailIfDue(): Promise<{ changed: boolean }> {
+  const { userId, email } = await requireUser();
+  try {
+    if (!(await shouldAutoSync(userId, email))) return { changed: false };
+    const changed = hasNews(await syncMail(userId, email));
+    if (changed) revalidate();
+    return { changed };
+  } catch (error) {
+    console.error("correo: fallo la revisión automática", error);
+    return { changed: false };
   }
 }
