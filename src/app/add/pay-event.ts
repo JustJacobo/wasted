@@ -1,4 +1,6 @@
-// "Próximos movimientos" (y luego el Plan) abren la ventana de registro lista
+import type { UpcomingCharge } from "@/lib/week-plan";
+
+// "Próximos movimientos" y el panel del Plan abren la ventana de registro lista
 // para marcar un recurrente pagado, sin recargar la página.
 
 const PAY_EVENT = "wasted:pagar";
@@ -7,6 +9,8 @@ const PAY_EVENT = "wasted:pagar";
 export interface PaymentPick {
   ruleId: string;
   occurrence: string | null;
+  /** La fecha completa, cuando no está entre los próximos 7 días (el panel del Plan). */
+  charge?: UpcomingCharge;
 }
 
 export function openPayment(pick: PaymentPick) {

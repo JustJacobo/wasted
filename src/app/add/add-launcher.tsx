@@ -128,11 +128,11 @@ export function AddLauncher({
       }),
   );
 
-  // "Próximos movimientos": abre la ventana con ese recurrente listo para marcarlo pagado.
+  // "Próximos movimientos" y el panel del Plan: abre la ventana con ese recurrente listo para marcarlo pagado.
   useEffect(
     () =>
       onPayment((pick) => {
-        setCharge(findCharge(upcoming, pick.ruleId, pick.occurrence));
+        setCharge(pick.charge ?? findCharge(upcoming, pick.ruleId, pick.occurrence));
         setFeedback(null);
         setOpen(true);
       }),
