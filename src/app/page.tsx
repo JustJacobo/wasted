@@ -94,6 +94,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     ? (await supabase.from("user_settings").select("accent, color_mode").maybeSingle()).data
     : null;
 
+  // Lo de la columna derecha solo sale si hay algo; sin nada, una columna centrada en vez de un hueco al lado.
+  const side =
+    pendingCount > 0 || toClassify > 0 || money.owedToMe > 0 || money.iOwe > 0 || money.saved > 0 || upcoming.length > 0;
+
   return (
     <>
       <MailCheck />
@@ -102,7 +106,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       )}
       {/* En pantallas anchas, dos columnas: el saldo y los movimientos a la izquierda;
           la bandeja, préstamos y metas y lo que viene a la derecha. */}
-      <main className="mx-auto max-w-lg px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-44 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-12 lg:px-8 lg:pt-4 lg:pb-16 xl:grid-cols-[minmax(0,1fr)_21rem]">
+      <main
+        className={`mx-auto max-w-lg px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-44 lg:px-8 lg:pt-4 lg:pb-16 ${
+          side
+            ? "lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-12 xl:grid-cols-[minmax(0,1fr)_21rem]"
+            : "lg:max-w-2xl"
+        }`}
+      >
         <div className="lg:col-span-2">
           <ScreenHeader
             title={`Hola, ${name.split(" ")[0]}`}
@@ -116,25 +126,27 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <div className="lg:col-start-1">
           <SummaryCard summary={summary} upcoming={upcoming} today={today} />
         </div>
-        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:pt-3">
-          {pendingCount > 0 && (
-            <Link
-              href="/bandeja"
-              className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3 text-sm ring-1 ring-border active:scale-[0.99]"
-            >
-              <span>
-                <Tray aria-hidden className="mr-2 inline size-4 align-[-2px] text-muted" />
-                {pendingCount === 1 ? "1 movimiento por revisar" : `${pendingCount} movimientos por revisar`}
-              </span>
-              <span aria-hidden className="text-muted">
-                ›
-              </span>
-            </Link>
-          )}
-          <ClassifyRow count={toClassify} />
-          <MoneyRows {...money} />
-          <UpcomingCharges upcoming={upcoming} categories={categories} today={today} />
-        </div>
+        {side && (
+          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:pt-3">
+            {pendingCount > 0 && (
+              <Link
+                href="/bandeja"
+                className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3 text-sm ring-1 ring-border active:scale-[0.99]"
+              >
+                <span>
+                  <Tray aria-hidden className="mr-2 inline size-4 align-[-2px] text-muted" />
+                  {pendingCount === 1 ? "1 movimiento por revisar" : `${pendingCount} movimientos por revisar`}
+                </span>
+                <span aria-hidden className="text-muted">
+                  ›
+                </span>
+              </Link>
+            )}
+            <ClassifyRow count={toClassify} />
+            <MoneyRows {...money} />
+            <UpcomingCharges upcoming={upcoming} categories={categories} today={today} />
+          </div>
+        )}
         <div className="lg:col-start-1">
           <TransactionList transactions={transactions} categories={categories} today={today} />
           {transactions.length > 0 && (
