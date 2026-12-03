@@ -12,14 +12,14 @@ let checkedThisVisit = false;
  * (lo decide el servidor) y, si llegó algo, vuelve a pedir la página para
  * mostrarlo sin recargar a mano. No pinta nada.
  */
-export function MailCheck() {
+export function MailCheck({ refreshAfterSync = false }: { refreshAfterSync?: boolean }) {
   const router = useRouter();
   useEffect(() => {
     if (checkedThisVisit) return;
     checkedThisVisit = true;
     syncMailIfDue()
-      .then(({ changed }) => changed && router.refresh())
+      .then(({ changed, synced }) => (changed || (refreshAfterSync && synced)) && router.refresh())
       .catch(() => {});
-  }, [router]);
+  }, [router, refreshAfterSync]);
   return null;
 }

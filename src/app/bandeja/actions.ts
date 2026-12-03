@@ -158,16 +158,18 @@ export async function syncMailNow(): Promise<SyncNowState> {
 /**
  * Al abrir el inicio (`MailCheck`): revisa el correo si pasaron más de
  * `AUTO_SYNC_MINUTES` y dice si llegó algo, para mostrarlo sin recargar a mano.
+ * `synced` dice si se revisó (el panel del correo muestra cuándo).
  */
-export async function syncMailIfDue(): Promise<{ changed: boolean }> {
+export async function syncMailIfDue(): Promise<{ changed: boolean; synced: boolean }> {
   const { userId, email } = await requireUser();
   try {
-    if (!(await shouldAutoSync(userId, email))) return { changed: false };
-    const changed = hasNews(await syncMail(userId, email));
+    if (!(await shouldAutoSync(userId, email))) return { changed: false, synced: false };
+    const result = await syncMail(userId, email);
+    const changed = hasNews(result);
     if (changed) revalidate();
-    return { changed };
+    return { changed, synced: result.status === "done" };
   } catch (error) {
     console.error("correo: fallo la revisión automática", error);
-    return { changed: false };
+    return { changed: false, synced: false };
   }
 }

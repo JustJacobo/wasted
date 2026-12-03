@@ -17,6 +17,7 @@ export function Panel({
   href,
   linkLabel,
   fromLg = false,
+  fill = false,
   children,
 }: {
   id: string;
@@ -25,11 +26,16 @@ export function Panel({
   linkLabel: string;
   /** Marco y encabezado solo desde lg: debajo, el contenido se ve como en el celular. */
   fromLg?: boolean;
+  /** Desde lg ocupa el alto que le dan y el contenido baja por dentro (la lista de movimientos). */
+  fill?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className={fromLg ? frameLg : frame}>
-      <header className={`${fromLg ? "hidden lg:flex" : "flex"} min-h-12 items-center justify-between gap-3 px-5 pt-3`}>
+    <section
+      aria-labelledby={id}
+      className={`${fromLg ? frameLg : frame} ${fill ? "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col" : ""}`}
+    >
+      <header className={`${fromLg ? "hidden lg:flex" : "flex"} min-h-12 shrink-0 items-center justify-between gap-3 px-5 pt-3`}>
         <h2 id={id} className="truncate font-semibold tracking-tight">
           {title}
         </h2>
@@ -43,7 +49,15 @@ export function Panel({
           </span>
         </Link>
       </header>
-      <div className={fromLg ? "lg:px-5 lg:pt-2 lg:pb-5" : "px-5 pt-2 pb-5"}>{children}</div>
+      <div
+        className={`${fromLg ? "lg:px-5 lg:pb-5" : "px-5 pb-5"} ${
+          // Al bajar por dentro, el espacio de arriba lo pone el contenido: así lo que se queda fijo arriba
+          // (los días de la lista) tapa hasta el borde.
+          fill ? "lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:thin]" : fromLg ? "lg:pt-2" : "pt-2"
+        }`}
+      >
+        {children}
+      </div>
     </section>
   );
 }

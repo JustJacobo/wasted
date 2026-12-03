@@ -3,7 +3,7 @@ import "server-only";
 import { requireUser } from "@/lib/auth";
 import { countToClassify, listToClassify, type ToClassify } from "@/lib/classify";
 import { canImportMail } from "@/lib/mail-import/sync";
-import { addDays, lastDayOfMonth, startOfMonth, todayIn } from "@/lib/dates";
+import { addDays, lastDayOfMonth, startOfMonth, startOfWeek, todayIn } from "@/lib/dates";
 import type { CategoryRule } from "@/lib/quick-add/categorize";
 import { frequencyLabel, RECURRING_COLUMNS, type Frequency, type Recurring } from "@/lib/recurring";
 import { periodRange, type PeriodKind, type Report } from "@/lib/report";
@@ -11,7 +11,7 @@ import { fetchReport, fetchSummary, fetchUpcoming } from "@/lib/report-data";
 import { summarizeGoals, summarizeLoans, type BalanceMove, type Goal, type Loan } from "@/lib/money-moves";
 import { schedule, type Schedule } from "@/lib/recurring-schedule";
 import { likePattern } from "@/lib/search";
-import { TX_COLUMNS, type Category, type Summary, type Transaction, type TxType } from "@/lib/types";
+import { MAIL_SOURCES, TX_COLUMNS, type Category, type Summary, type Transaction, type TxType } from "@/lib/types";
 import type { LinkedCharge, UpcomingCharge } from "@/lib/week-plan";
 
 /**
@@ -198,6 +198,49 @@ export async function getSettings() {
     mailSync,
     apiToken,
     members: members ?? [],
+  };
+}
+
+/** Lo que llegó del correo, para el panel del inicio en el computador. */
+export type MailOverview = {
+  enabled: boolean;
+  lastSyncedAt: string | null;
+  /** Correos de esta semana (desde el lunes) que se registraron solos o esperan en la bandeja. */
+  week: { recorded: number; pending: number };
+  /** Los últimos movimientos que vinieron del correo (confirmados o por revisar). */
+  recent: Transaction[];
+};
+
+/** Las filas de "Lo último" del panel del correo. */
+const MAIL_RECENT = 3;
+
+/** null si este usuario no tiene el correo conectado (solo el buzón de `GMAIL_USER`). */
+export async function getMailOverview(today: string): Promise<MailOverview | null> {
+  const { supabase, email } = await requireUser();
+  if (!canImportMail(email)) return null;
+  const [{ data: sync }, { data: messages }, { data: recent, error }] = await Promise.all([
+    supabase.from("mail_sync").select("enabled, last_synced_at").maybeSingle(),
+    supabase
+      .from("mail_messages")
+      .select("outcome")
+      .in("outcome", ["recorded", "pending"])
+      .gte("received_at", `${startOfWeek(today)}T00:00:00-05:00`),
+    supabase
+      .from("transactions")
+      .select(TX_COLUMNS)
+      .in("source", MAIL_SOURCES)
+      .in("status", ["confirmed", "pending"])
+      .order("occurred_on", { ascending: false })
+      .order("occurred_at", { ascending: false, nullsFirst: false })
+      .limit(MAIL_RECENT),
+  ]);
+  if (error) throw error;
+  const count = (outcome: string) => (messages ?? []).filter((m) => m.outcome === outcome).length;
+  return {
+    enabled: sync?.enabled ?? true,
+    lastSyncedAt: sync?.last_synced_at ?? null,
+    week: { recorded: count("recorded"), pending: count("pending") },
+    recent,
   };
 }
 

@@ -137,6 +137,24 @@ export function formatTime(at: string | Date): string {
   return clock.format(new Date(at)).replace(/\s/g, " ");
 }
 
+/**
+ * Hace cuánto pasó algo, para "Revisado hace 5 min": minutos y horas del mismo
+ * día; si fue otro día, la fecha y la hora en Colombia ("ayer a las 9:41 p. m.").
+ */
+export function formatAgo(at: string | Date, now: Date = new Date()): string {
+  const minutes = Math.floor((now.getTime() - new Date(at).getTime()) / 60_000);
+  if (minutes < 1) return "hace un momento";
+  if (minutes < 60) return `hace ${minutes} min`;
+  const day = todayIn(new Date(at));
+  const today = todayIn(now);
+  if (day === today) {
+    const hours = Math.floor(minutes / 60);
+    return hours === 1 ? "hace 1 hora" : `hace ${hours} horas`;
+  }
+  const time = formatTime(at);
+  return day === addDays(today, -1) ? `ayer a las ${time}` : `el ${formatShortDay(day)} a las ${time}`;
+}
+
 const clock24 = new Intl.DateTimeFormat("en-GB", {
   timeZone: TIME_ZONE,
   hour: "2-digit",
