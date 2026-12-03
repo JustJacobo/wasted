@@ -13,6 +13,7 @@ import {
   getRecentTransactions,
   getRules,
   getSummary,
+  getToClassifyCount,
   getUpcoming,
 } from "@/lib/data";
 import { todayIn } from "@/lib/dates";
@@ -23,6 +24,7 @@ import type { UpcomingCharge } from "@/lib/week-plan";
 import { ScreenHeader } from "@/components/screen-header";
 import { AppearanceSync } from "./appearance-sync";
 import { AddLauncher } from "./add/add-launcher";
+import { ClassifyRow } from "./classify-row";
 import { MoneyRows } from "./money-rows";
 import { dashboardHref } from "./reportes/period-nav";
 import { SummaryCard } from "./summary-card";
@@ -68,7 +70,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     redirect(dashboardHref(params.periodo === "mes" ? "mes" : "semana", z.iso.date().safeParse(params.fecha).data ?? today));
   }
 
-  const [{ name, userId, email, supabase }, summary, categories, rules, transactions, pendingCount, upcoming, money] =
+  const [{ name, userId, email, supabase }, summary, categories, rules, transactions, pendingCount, upcoming, money, toClassify] =
     await Promise.all([
       requireUser(),
       getSummary(today),
@@ -78,6 +80,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       getPendingCount(),
       getUpcoming(today),
       getMoneyOverview(),
+      getToClassifyCount(today),
     ]);
 
   // Después de responder, sin frenar la carga: recurrentes vencidos y correo.
@@ -126,6 +129,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               </span>
             </Link>
           )}
+          <ClassifyRow count={toClassify} />
           <MoneyRows {...money} />
           <UpcomingCharges upcoming={upcoming} categories={categories} today={today} />
         </div>

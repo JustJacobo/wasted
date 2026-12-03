@@ -32,8 +32,8 @@ export function ListSection({
 
 /**
  * Una fila: ícono, título, subtítulo y un valor a la derecha. Con `href` es un
- * enlace con flecha; `plain` usa <a> (archivos y esquemas como wasted://, que
- * <Link> precargaría o no sabe abrir).
+ * enlace con flecha; `plain` usa <a> (archivos como el CSV, que <Link>
+ * precargaría).
  */
 export function ListRow({
   href,

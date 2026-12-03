@@ -12,7 +12,7 @@ import {
 import { linkForCharge, retirePlaceholder, type Raw } from "@/lib/recurring-link";
 import type { TxType } from "@/lib/types";
 
-// Un solo camino para lo que llega solo (correo y notificaciones del teléfono):
+// Un solo camino para lo que llega solo (el correo):
 // evita repetidos, se une con los recurrentes y guarda. Cliente de servicio:
 // todo filtra por `userId`.
 
@@ -34,11 +34,11 @@ export interface IncomingCharge {
   /** "low" va a la bandeja aunque no parezca repetido. */
   confidence: "high" | "low";
   externalId: string;
-  source: "email_bank" | "email_invoice" | "email_other" | "notification";
+  source: "email_bank" | "email_invoice" | "email_other";
   provider: string;
   /** Plata enviada a una persona: si no se reconoce, queda por clasificar en vez de ir a Varios. */
   transfer?: boolean;
-  /** Asunto del correo o título de la notificación. */
+  /** Asunto del correo. */
   subject: string;
   /** Texto recortado: a veces solo ahí aparece el nombre ("YouTube Premium"). */
   body: string;
@@ -54,7 +54,7 @@ const CANDIDATE_COLUMNS =
 /**
  * Lo claro y sin parecido a nada queda confirmado; lo de baja confianza o que
  * se parece a algo ya registrado queda pendiente en la bandeja.
- * - Si ya llegó por otro lado (la notificación de Nu y el correo de Uber) es el
+ * - Si ya llegó por otro lado (el aviso de Nequi y el recibo de Uber) es el
  *   mismo cobro: no se crea otro, se completa el que estaba.
  * - Si es el cobro de un recurrente, queda pendiente y unido a él (una sola
  *   tarjeta en la bandeja) y reemplaza el pendiente del recurrente.
@@ -67,7 +67,7 @@ export async function ingestCharge(
   const { type, amount } = charge;
   const matched = matchCategory(charge.description, type, ctx.categories, ctx.rules);
   // Una transferencia a alguien que no se reconoce cuenta igual, pero sin categoría:
-  // se pregunta qué fue (inicio de la app y notificación) y se aprende para esa persona.
+  // queda por clasificar y la categoría que se elija se aprende para esa persona.
   let toClassify = Boolean(charge.transfer) && !matched;
   let categoryId = matched ?? (toClassify ? null : fallbackCategory(type, ctx.categories));
   const incoming: ChargeLike = {

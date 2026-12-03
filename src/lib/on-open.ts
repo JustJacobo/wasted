@@ -6,8 +6,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyRecurringDue } from "@/lib/telegram/notify";
 
 /**
- * Lo que se hace al abrir la app (web o nativa), dentro de `after()` para no
- * frenar la carga: recurrentes vencidos (respaldo del cron diario) y el correo
+ * Lo que se hace al abrir la app, dentro de `after()` para no frenar la
+ * carga: recurrentes vencidos (respaldo del cron diario) y el correo
  * (máximo cada 10 min).
  */
 export async function onAppOpen(userId: string, email: string, today: string): Promise<void> {

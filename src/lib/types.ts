@@ -39,7 +39,10 @@ export interface Transaction {
 /** Fuentes de los movimientos importados del correo. */
 export const MAIL_SOURCES = ["email_bank", "email_invoice", "email_other"];
 
-/** Lo que llega solo: del correo o de las notificaciones del teléfono (app de Android). */
+/**
+ * Lo que llega solo: del correo. `notification` queda por los movimientos que
+ * leyó la app de Android (retirada): siguen en el historial y la bandeja.
+ */
 export const IMPORTED_SOURCES = [...MAIL_SOURCES, "notification"];
 
 /** Columnas de `transactions` que llenan un `Transaction`. */

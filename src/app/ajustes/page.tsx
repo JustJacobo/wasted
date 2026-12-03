@@ -11,16 +11,15 @@ import { lastSync } from "./time";
 
 /**
  * Ajustes: solo configuración. Recurrentes, préstamos y metas están en el Plan;
- * Telegram, correo, la app de Android y atajos, en Conexiones.
+ * Telegram, correo y atajos, en Conexiones.
  */
 export default async function SettingsPage() {
-  const { email, name, role, mail, settings, telegram, mailSync, devices, members } = await getSettings();
+  const { email, name, role, mail, settings, telegram, mailSync, members } = await getSettings();
   // El tema que muestra Ajustes es el que pinta este dispositivo (cookies del layout).
   const jar = await cookies();
   const connections = [
     telegram ? "Telegram conectado" : "Telegram sin conectar",
     mail && (mailSync?.last_synced_at ? `Correo ${lastSync(mailSync.last_synced_at)}` : "Correo sin revisar"),
-    devices.length > 0 && (devices.length === 1 ? "1 celular" : `${devices.length} celulares`),
   ]
     .filter(Boolean)
     .join(" · ");

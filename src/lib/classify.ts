@@ -4,15 +4,18 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays } from "@/lib/dates";
 import { learnCategory } from "@/lib/record";
 import type { Raw } from "@/lib/recurring-link";
+import type { TxType } from "@/lib/types";
 
 // Transferencias a personas que no se reconocieron ("Enviaste $15.000 a Juan
 // Pérez"): cuentan en el saldo desde que llegan, sin categoría, y se pregunta
 // qué fueron. La respuesta se aprende para esa persona (`learnCategory`).
-// Sirve con la sesión del usuario (app, web) y con el cliente de servicio
-// (la notificación con botones): todo filtra por `userId`.
+// Sirve con la sesión del usuario y con el cliente de servicio: todo filtra
+// por `userId`. En la web: la fila del inicio y /clasificar.
 
 export interface ToClassify {
   id: string;
+  /** Casi siempre gasto ("Enviaste…"); la categoría que se elija debe ser del mismo tipo. */
+  type: TxType;
   amount: number;
   merchant: string;
   occurred_on: string;
@@ -22,6 +25,20 @@ export interface ToClassify {
 /** Cuántos días atrás se sigue preguntando. */
 const DAYS = 30;
 
+/** Cuántas esperan categoría (la fila "N transferencias por clasificar" del inicio). */
+export async function countToClassify(client: SupabaseClient, userId: string, today: string): Promise<number> {
+  const { count, error } = await client
+    .from("transactions")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("status", "confirmed")
+    .is("category_id", null)
+    .eq("raw->>toClassify", "true")
+    .gte("occurred_on", addDays(today, -DAYS));
+  if (error) throw error;
+  return count ?? 0;
+}
+
 /**
  * Las que esperan categoría, la más reciente primero. Si ya tienen categoría
  * (se cambió desde el movimiento o el Historial) dejan de aparecer solas.
@@ -29,7 +46,7 @@ const DAYS = 30;
 export async function listToClassify(client: SupabaseClient, userId: string, today: string): Promise<ToClassify[]> {
   const { data, error } = await client
     .from("transactions")
-    .select("id, amount, merchant, description, occurred_on, occurred_at")
+    .select("id, type, amount, merchant, description, occurred_on, occurred_at")
     .eq("user_id", userId)
     .eq("status", "confirmed")
     .is("category_id", null)
@@ -41,6 +58,7 @@ export async function listToClassify(client: SupabaseClient, userId: string, tod
   if (error) throw error;
   return (data ?? []).map((t) => ({
     id: t.id,
+    type: t.type as TxType,
     amount: Number(t.amount),
     merchant: t.merchant || t.description || "Transferencia",
     occurred_on: t.occurred_on,

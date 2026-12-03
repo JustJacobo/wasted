@@ -1,6 +1,7 @@
 import "server-only";
 
 import { requireUser } from "@/lib/auth";
+import { countToClassify, listToClassify, type ToClassify } from "@/lib/classify";
 import { canImportMail } from "@/lib/mail-import/sync";
 import { addDays, lastDayOfMonth, startOfMonth, todayIn } from "@/lib/dates";
 import type { CategoryRule } from "@/lib/quick-add/categorize";
@@ -173,8 +174,7 @@ export async function getSettings() {
     { data: settings },
     { data: telegram },
     { data: mailSync },
-    { data: apiTokens },
-    { data: notifications },
+    { data: apiToken },
     { data: members },
   ] = await Promise.all([
     supabase.from("user_settings").select("report_weekly, report_monthly, accent, color_mode").maybeSingle(),
@@ -182,12 +182,8 @@ export async function getSettings() {
     mail
       ? supabase.from("mail_sync").select("enabled, since, last_synced_at").maybeSingle()
       : Promise.resolve({ data: null }),
-    supabase.from("api_tokens").select("id, device, created_at, last_used_at").order("created_at"),
-    supabase
-      .from("notification_log")
-      .select("package, title, text, outcome, processed_at")
-      .order("processed_at", { ascending: false })
-      .limit(8),
+    // Una por usuario (la de atajos y widgets).
+    supabase.from("api_tokens").select("created_at, last_used_at").order("created_at", { ascending: false }).limit(1).maybeSingle(),
     role === "owner"
       ? supabase.from("members").select("email, role, created_at").order("created_at")
       : Promise.resolve({ data: [] }),
@@ -200,10 +196,7 @@ export async function getSettings() {
     settings,
     telegram,
     mailSync,
-    // La de atajos (sin celular) y la de cada celular con la app.
-    apiToken: apiTokens?.find((key) => !key.device) ?? null,
-    devices: (apiTokens ?? []).filter((key) => key.device),
-    notifications: notifications ?? [],
+    apiToken,
     members: members ?? [],
   };
 }
@@ -212,6 +205,18 @@ export async function getSettings() {
 export async function getUpcoming(today: string): Promise<UpcomingCharge[]> {
   const { supabase } = await requireUser();
   return fetchUpcoming(supabase, today);
+}
+
+/** Transferencias a personas que esperan categoría (/clasificar). */
+export async function getToClassify(today: string): Promise<ToClassify[]> {
+  const { supabase, userId } = await requireUser();
+  return listToClassify(supabase, userId, today);
+}
+
+/** Cuántas transferencias esperan categoría (fila del inicio). */
+export async function getToClassifyCount(today: string): Promise<number> {
+  const { supabase, userId } = await requireUser();
+  return countToClassify(supabase, userId, today);
 }
 
 /** Recurrentes del usuario: activos primero, por próxima fecha. */
